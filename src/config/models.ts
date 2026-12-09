@@ -1,8 +1,9 @@
-import type { ImageQuality, ModelOption, Provider } from '../types'
+import type { GenerationConfig, ImageQuality, ModelOption, Provider } from '../types'
 
 // Canonical model IDs — avoid scattering magic strings across capability helpers
 export const MINIMAX_H3_IMAGE_MODEL = 'minimax/minimax-h3-image'
 export const RECRAFT_V4_1_FLASH_V2_MODEL = 'recraft/recraft-v4.1-flash-v2'
+export const GEMINI_NANO_BANANA_3_MODEL = 'gemini-nano-banana-3'
 export const GEMINI_NANO_BANANA_2_1_MODEL = 'gemini-nano-banana-2.1'
 export const GEMINI_FLASH_IMAGE_MODEL = 'gemini-3.1-flash-image'
 export const GEMINI_FLASH_LITE_IMAGE_MODEL = 'gemini-3.1-flash-lite-image'
@@ -46,6 +47,16 @@ export function supportsMaiTransparentBackground(modelId: string, provider: Prov
   return provider === 'vercel' && isMaiImage27Model(modelId)
 }
 
+export function getImageBackgrounds(modelId: string, provider: Provider): readonly NonNullable<GenerationConfig['imageBackground']>[] {
+  if (isGptImageModel(modelId)) return ['auto', 'opaque', 'transparent']
+  if (supportsMaiTransparentBackground(modelId, provider)) return ['opaque', 'transparent']
+  if (getBaseModelId(modelId) === GEMINI_NANO_BANANA_3_MODEL) {
+    if (provider === 'gemini') return ['auto', 'opaque', 'transparent']
+    if (provider === 'vercel') return ['auto', 'transparent']
+  }
+  return []
+}
+
 export function isQwenImageModel(modelId: string): boolean {
   return modelId === QWEN_IMAGE_2_1_PRO_MODEL || modelId === QWEN_IMAGE_2_1_TURBO_MODEL
 }
@@ -60,6 +71,12 @@ export const AVAILABLE_MODELS: ModelOption[] = [
     id: 'gemini-3.1-flash-image',
     name: 'Nano Banana 2',
     description: 'Best balance of performance & cost. Supports 512–4K, thinking, Google Search.',
+    provider: 'gemini',
+  },
+  {
+    id: GEMINI_NANO_BANANA_3_MODEL,
+    name: 'Nano Banana 3',
+    description: 'Precise image generation and editing, up to 8K, with transparent backgrounds.',
     provider: 'gemini',
   },
   {
@@ -85,6 +102,12 @@ export const AVAILABLE_MODELS: ModelOption[] = [
     id: 'google/gemini-3.1-flash-image',
     name: 'Nano Banana 2',
     description: 'Gemini Flash via OpenRouter. Supports aspect ratio & image size.',
+    provider: 'openrouter',
+  },
+  {
+    id: `google/${GEMINI_NANO_BANANA_3_MODEL}`,
+    name: 'Nano Banana 3',
+    description: 'Precise image generation and editing via OpenRouter, up to 4K.',
     provider: 'openrouter',
   },
   {
@@ -226,6 +249,12 @@ export const AVAILABLE_MODELS: ModelOption[] = [
     provider: 'vercel',
   },
   {
+    id: `google/${GEMINI_NANO_BANANA_3_MODEL}`,
+    name: 'Nano Banana 3',
+    description: 'Precise image generation and editing via Vercel AI Gateway, up to 4K, with transparent backgrounds.',
+    provider: 'vercel',
+  },
+  {
     id: `google/${GEMINI_NANO_BANANA_2_1_MODEL}`,
     name: 'Nano Banana 2.1',
     description: 'Nano Banana 2.1 via Vercel AI Gateway. Improved generation & editing, 1K–4K.',
@@ -282,6 +311,8 @@ const PRO_IMAGE_SIZES = [
   { value: '2K', label: '2K' },
   { value: '4K', label: '4K' },
 ] as const
+
+const NANO_BANANA_3_DIRECT_IMAGE_SIZES = [...PRO_IMAGE_SIZES, { value: '8K', label: '8K' }] as const
 
 // Gemini 3.1 Flash Lite Image only supports 1K output
 const LITE_IMAGE_SIZES = [
@@ -498,6 +529,10 @@ export function getImageSizes(modelId: string, provider?: Provider) {
   if (modelId === RIVERFLOW_V2_5_PRO_MODEL) return RIVERFLOW_PRO_IMAGE_SIZES
   if (modelId === RIVERFLOW_V2_5_FAST_MODEL) return RIVERFLOW_FAST_IMAGE_SIZES
   const base = getBaseModelId(modelId)
+  if (base === GEMINI_NANO_BANANA_3_MODEL) {
+    const direct = provider === 'gemini' || (provider === undefined && modelId === base)
+    return direct ? NANO_BANANA_3_DIRECT_IMAGE_SIZES : PRO_IMAGE_SIZES
+  }
   if (base === GEMINI_PRO_IMAGE_MODEL || base === GEMINI_NANO_BANANA_2_1_MODEL) return PRO_IMAGE_SIZES
   if (base === GEMINI_FLASH_LITE_IMAGE_MODEL) return LITE_IMAGE_SIZES
   return FLASH_IMAGE_SIZES
@@ -551,6 +586,25 @@ const RESOLUTIONS: Record<string, Record<string, string>> = {
   '21:9': { '512': '792×168',    '1K': '1584×672',   '2K': '3168×1344',  '4K': '6336×2688' },
 }
 
+// Nano Banana 3 uses a different pixel grid than earlier Gemini models.
+// https://ai.google.dev/gemini-api/docs/generate-content/image-generation#aspect_ratios_and_image_size
+const NANO_BANANA_3_RESOLUTIONS: Record<string, Record<string, string>> = {
+  '1:1':  { '1K': '1024×1024', '2K': '2048×2048', '4K': '4096×4096',  '8K': '8192×8192' },
+  '1:4':  { '1K': '512×2048',  '2K': '1024×4096', '4K': '2048×8192',  '8K': '4096×16384' },
+  '1:8':  { '1K': '352×2816',  '2K': '704×5632',  '4K': '1408×11264', '8K': '2816×22528' },
+  '2:3':  { '1K': '832×1248',  '2K': '1664×2496', '4K': '3328×4992',  '8K': '6656×9984' },
+  '3:2':  { '1K': '1248×832',  '2K': '2496×1664', '4K': '4992×3328',  '8K': '9984×6656' },
+  '3:4':  { '1K': '864×1152',  '2K': '1752×2336', '4K': '3504×4672',  '8K': '7008×9344' },
+  '4:1':  { '1K': '2048×512',  '2K': '4096×1024', '4K': '8192×2048',  '8K': '16384×4096' },
+  '4:3':  { '1K': '1152×864',  '2K': '2336×1752', '4K': '4672×3504',  '8K': '9344×7008' },
+  '4:5':  { '1K': '895×1120',  '2K': '1817×2272', '4K': '3634×4544',  '8K': '7268×9088' },
+  '5:4':  { '1K': '1120×895',  '2K': '2272×1817', '4K': '4544×3634',  '8K': '9088×7268' },
+  '8:1':  { '1K': '2816×352',  '2K': '5632×704',  '4K': '11264×1408', '8K': '22528×2816' },
+  '9:16': { '1K': '756×1344',  '2K': '1530×2720', '4K': '3060×5440',  '8K': '6120×10880' },
+  '16:9': { '1K': '1344×756',  '2K': '2720×1530', '4K': '5440×3060',  '8K': '10880×6120' },
+  '21:9': { '1K': '1493×640',  '2K': '3061×1312', '4K': '6122×2624',  '8K': '12244×5248' },
+}
+
 // Output resolutions for Grok Imagine (xAI via OpenRouter)
 const GROK_RESOLUTIONS: Record<string, Record<string, string>> = {
   '1:1':    { '1K': '1024×1024',  '2K': '2048×2048' },
@@ -569,6 +623,10 @@ const GROK_RESOLUTIONS: Record<string, Record<string, string>> = {
 }
 
 export function getResolution(aspectRatio: string, imageSize: string, modelId?: string, provider?: Provider): string | undefined {
+  if (modelId && getBaseModelId(modelId) === GEMINI_NANO_BANANA_3_MODEL) {
+    if (!getImageSizes(modelId, provider).some((size) => size.value === imageSize)) return undefined
+    return NANO_BANANA_3_RESOLUTIONS[aspectRatio]?.[imageSize]
+  }
   if (modelId === MINIMAX_H3_IMAGE_MODEL) {
     return provider === 'vercel' ? getMinimaxImageSize(aspectRatio, imageSize)?.replace('x', '×') : undefined
   }
@@ -628,15 +686,16 @@ export const THINKING_LEVELS = [
   { value: 'HIGH', label: 'High' },
 ] as const
 
-const NANO_BANANA_2_1_THINKING_LEVELS = [
+const THINKING_LEVELS_WITH_MEDIUM = [
   THINKING_LEVELS[0],
   { value: 'MEDIUM', label: 'Medium' },
   THINKING_LEVELS[1],
 ] as const
 
 export function getThinkingLevels(modelId: string) {
-  return getBaseModelId(modelId) === GEMINI_NANO_BANANA_2_1_MODEL
-    ? NANO_BANANA_2_1_THINKING_LEVELS
+  const base = getBaseModelId(modelId)
+  return base === GEMINI_NANO_BANANA_2_1_MODEL || base === GEMINI_NANO_BANANA_3_MODEL
+    ? THINKING_LEVELS_WITH_MEDIUM
     : THINKING_LEVELS
 }
 
@@ -661,6 +720,7 @@ export const MODEL_PRICING: Record<string, {
   // OpenRouter / Vercel token rates; image-input rate from fal.ai (same Azure upstream), verified 2026-11-23.
   [MAI_IMAGE_2_7_MODEL]: { inputText: 5, inputImage: 8, outputText: 0, outputImage: 34 },
   [MAI_IMAGE_2_7_FLASH_MODEL]: { inputText: 1.75, inputImage: 2.5, outputText: 0, outputImage: 10 },
+  [GEMINI_NANO_BANANA_3_MODEL]: { inputText: 1.50, outputText: 7.50, outputImage: 30.00 },
   [GEMINI_NANO_BANANA_2_1_MODEL]: {
     inputText: 1.50,
     outputText: 7.50,
@@ -759,6 +819,7 @@ export const MODEL_RELEASE_DATES: Record<string, string> = {
   [RECRAFT_V4_1_FLASH_V2_MODEL]: '2026-11-13',
   [MAI_IMAGE_2_7_MODEL]: '2026-11-17',
   [MAI_IMAGE_2_7_FLASH_MODEL]: '2026-11-17',
+  [GEMINI_NANO_BANANA_3_MODEL]: '2026-12-08',
 }
 
 export function getModelReleaseDate(modelId: string): string | undefined {
@@ -774,6 +835,7 @@ export function toOpenRouterImageSize(size: string): string {
 // Official image output token counts per model and size
 // Source: https://ai.google.dev/gemini-api/docs/pricing
 const IMAGE_OUTPUT_TOKENS: Record<string, Record<string, number>> = {
+  [GEMINI_NANO_BANANA_3_MODEL]: { '1K': 1120, '2K': 1680, '4K': 3780, '8K': 11340 },
   [GEMINI_NANO_BANANA_2_1_MODEL]: {
     '1K': 1120, // $0.0336/image at $30/1M
     '2K': 1680, // $0.0504/image

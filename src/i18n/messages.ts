@@ -196,6 +196,9 @@ const messages = {
     providerKeyNotSet: 'API key not set for this provider',
 
     // Models
+    modelNanoBanana3Desc: 'Precise image generation and editing, up to 8K, with transparent backgrounds.',
+    modelORNanoBanana3Desc: 'Precise image generation and editing via OpenRouter, up to 4K.',
+    modelVercelNanoBanana3Desc: 'Precise image generation and editing via Vercel AI Gateway, up to 4K, with transparent backgrounds.',
     modelNanoBanana21Desc: 'Improved visual quality, text rendering & editing. Supports 1K–4K, thinking, Google Search.',
     modelORNanoBanana21Desc: 'Nano Banana 2.1 via OpenRouter. Improved generation & editing, 1K–4K.',
     modelVercelNanoBanana21Desc: 'Nano Banana 2.1 via Vercel AI Gateway. Improved generation & editing, 1K–4K.',
@@ -298,6 +301,7 @@ const messages = {
     catalogCapQuality: 'Quality Levels',
     catalogCapSeed: 'Seed',
     catalogDiffGeminiFlash512: 'Thinking & Google Search require Google Gemini direct; OpenRouter omits 512 size.',
+    catalogDiffNanoBanana3: '8K, thinking controls and Google Search are available through Gemini direct. Transparent backgrounds are available through Gemini direct and Vercel AI Gateway.',
     catalogDiffGeminiFeatures: 'Thinking & Google Search require Google Gemini direct.',
     catalogDiffGeminiThinking: 'Thinking level control requires Google Gemini direct.',
     catalogDiffVercelSize: 'Resolution presets require Vercel AI Gateway; OpenRouter selects size automatically.',
@@ -502,6 +506,9 @@ const messages = {
     providerKeyNotSet: '未设置该服务商的 API 密钥',
 
     // Models
+    modelNanoBanana3Desc: '支持精准图像生成与编辑、透明背景，最高 8K。',
+    modelORNanoBanana3Desc: '通过 OpenRouter 精准生成与编辑图像，最高 4K。',
+    modelVercelNanoBanana3Desc: '通过 Vercel AI Gateway 精准生成与编辑图像，支持透明背景，最高 4K。',
     modelNanoBanana21Desc: '提升画质、文字渲染与编辑效果。支持 1K–4K、思考和 Google 搜索。',
     modelORNanoBanana21Desc: '通过 OpenRouter 使用 Nano Banana 2.1。提升生成与编辑效果，支持 1K–4K。',
     modelVercelNanoBanana21Desc: '通过 Vercel AI Gateway 使用 Nano Banana 2.1。提升生成与编辑效果，支持 1K–4K。',
@@ -604,6 +611,7 @@ const messages = {
     catalogCapQuality: '质量档位',
     catalogCapSeed: '随机种子',
     catalogDiffGeminiFlash512: '思考模式与 Google 搜索仅限 Gemini 直连；OpenRouter 不支持 512 尺寸。',
+    catalogDiffNanoBanana3: 'Gemini 直连支持 8K、思考等级和 Google 搜索；Gemini 直连和 Vercel AI Gateway 支持透明背景。',
     catalogDiffGeminiFeatures: '思考模式与 Google 搜索仅限 Gemini 直连。',
     catalogDiffGeminiThinking: '思考等级控制仅限 Gemini 直连。',
     catalogDiffVercelSize: '分辨率预设仅在 Vercel AI Gateway 提供；OpenRouter 自动决定尺寸。',

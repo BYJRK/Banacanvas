@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/vue'
-import { MINIMAX_H3_IMAGE_MODEL, getAspectRatios, getImageSizes, getResolution, getUnsupportedImageSizes, getThinkingLevels, supportsGoogleSearch, supportsImageConfiguration, supportsImageQuality, supportsSeedParameter, isMaiImageModel, isMaiImage27Model, isGptImageModel, getImageQualities, resolveImageQuality, supportsMaiTransparentBackground, MODEL_PRICING } from '../config/models'
+import { MINIMAX_H3_IMAGE_MODEL, getAspectRatios, getImageSizes, getResolution, getUnsupportedImageSizes, getThinkingLevels, supportsGoogleSearch, supportsImageConfiguration, supportsImageQuality, supportsSeedParameter, isMaiImageModel, isMaiImage27Model, isGptImageModel, getImageQualities, resolveImageQuality, getImageBackgrounds, MODEL_PRICING } from '../config/models'
 import { estimateConfigCost, formatCost, isImageSizeConfigurable } from '../generationSpec'
 import type { GenerationConfig, DownloadFormat, ImageQuality, Provider } from '../types'
 import type { MessageKey } from '../i18n/messages'
@@ -27,13 +27,10 @@ const selectedImageQuality = computed(() => resolveImageQuality(props.modelId, c
 const qualityLabelKeys: Record<ImageQuality, MessageKey> = {
   auto: 'qualityAuto', low: 'qualityLow', medium: 'qualityMedium', high: 'qualityHigh', xhigh: 'qualityXhigh', max: 'qualityMax',
 }
-// MAI has no "auto" background: anything but transparent is sent as the default opaque output.
-const backgroundOptions = computed(() => isGptImageModel(props.modelId)
-  ? (['auto', 'opaque', 'transparent'] as const)
-  : supportsMaiTransparentBackground(props.modelId, props.provider) ? (['opaque', 'transparent'] as const) : [])
+const backgroundOptions = computed(() => getImageBackgrounds(props.modelId, props.provider))
 const selectedBackground = computed(() => {
   const background = config.value.imageBackground ?? 'auto'
-  return isGptImageModel(props.modelId) || background === 'transparent' ? background : 'opaque'
+  return backgroundOptions.value.includes(background) ? background : backgroundOptions.value[0]
 })
 const unsupportedSizes = computed(() => getUnsupportedImageSizes(props.provider))
 function isSizeDisabled(size: string) {

@@ -13,7 +13,7 @@
 - **文生图** — 描述你想要的画面，AI 为你生成
 - **图生图编辑** — 上传最多 16 张参考图，引导生成/编辑（上限取决于模型）
 - **流式生成** — 实时反馈生成进度
-- **灵活配置** — 宽高比、图片尺寸（512 到 4K）、思考级别、Google 搜索增强、人物生成控制
+- **灵活配置** — 宽高比、图片尺寸（512 到 8K，取决于模型和提供商）、思考级别、Google 搜索增强、人物生成控制
 - **Token 计数与费用估算** — 实时显示输入/输出/思考 Token 数、耗时及预估美元费用
 - **批量生成** — 一次最多并行生成 9 张图片
 - **生成历史** — 自动保存至浏览器 IndexedDB（无条数上限），点击即可恢复之前的生成结果
@@ -24,7 +24,7 @@
 
 ## 支持的提供商与模型
 
-所有提供商均提供下列四个 Gemini 模型。OpenRouter 还在模型选择器中提供 Meta、xAI、字节跳动和 Sourceful 的模型。
+三个提供商均提供下列 Gemini 模型。OpenRouter 还在模型选择器中提供 Meta、xAI、字节跳动和 Sourceful 的模型。
 
 OpenRouter 和 Vercel AI Gateway 还支持微软 **MAI-Image-2.6**（`microsoft/mai-image-2.6`）与 **MAI-Image-2.6 Flash**（`microsoft/mai-image-2.6-flash`）。两款均支持文生图、最多 5 张参考图编辑、7 种固定宽高比及自动比例，并可开启 Bing 网络搜索增强。Vercel 提供 1K / 1.5K 像素预算预设（总像素最多 1536²）；OpenRouter 当前仅开放宽高比控制。标准版每百万 Token 的文本输入 / 图像输入 / 图像输出费用为 $5 / $8 / $38；Flash 为 $1.75 / $2.50 / $19。生成前按标准版约 $0.04/张、Flash 约 $0.02/张估算；Vercel 的 1.5K 预估翻倍为 $0.08/张和 $0.04/张，合计再乘以批量数量；生成后按返回的账单或 Token 用量展示费用。详见[调研与接口说明](./docs/mai-image-2.6.md)（核实于 2026-10-15）。
 
@@ -32,10 +32,13 @@ OpenRouter 和 Vercel AI Gateway 还支持微软 **MAI-Image-2.6**（`microsoft/
 
 | 模型 | 内部名称 | 分辨率 | 定价（每 1M Token） |
 |---|---|---|---|
+| **Nano Banana 3** | `gemini-nano-banana-3` | 1K–8K（Gemini 直连）；1K–4K（OpenRouter 和 Vercel AI Gateway） | $1.50 输入 · $7.50 文本输出 · $30 图像输出 |
 | **Nano Banana 2.1** | `gemini-nano-banana-2.1` | 1K – 4K | $1.50 输入 · $7.50 文本输出 · $30 图像输出 |
 | **Nano Banana 2** | `gemini-3.1-flash-image` | 512 – 4K | $0.50 输入 · $3.00 文本输出 · $60 图像输出 |
 | **Nano Banana Pro** | `gemini-3-pro-image` | 1K – 4K | $2.00 输入 · $12.00 文本输出 · $120 图像输出 |
 | **Nano Banana 2 Lite** | `gemini-3.1-flash-lite-image` | 仅 1K | $0.25 输入 · $1.50 文本输出 · $30 图像输出 |
+
+**Nano Banana 3** 支持文生图和参考图编辑。Gemini 直连和 Vercel AI Gateway 支持透明背景。OpenRouter 和 Vercel 使用模型 ID `google/gemini-nano-banana-3`。参见 [Gemini](https://ai.google.dev/gemini-api/docs/models/gemini-nano-banana-3)、[OpenRouter](https://openrouter.ai/google/gemini-nano-banana-3)和 [Vercel](https://vercel.com/changelog/gemini-nano-banana-3-now-available-on-ai-gateway)。
 
 Nano Banana 2 Lite（据 Nano Banana 官方推文）最快 4 秒即可出图，是最快、最便宜的选项——代价是固定 1K 输出，且不支持 Google 搜索增强。
 
@@ -113,7 +116,7 @@ npm test         # 单元测试（Vitest，API 调用全部 mock，不会发送�
 | 选项 | 可选值 | 备注 |
 |---|---|---|
 | 宽高比 | 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, ... | Flash 额外支持 1:4, 1:8, 4:1, 8:1；Lite 仅支持 10 种标准比例 |
-| 图片尺寸 | 512, 1K, 2K, 4K | Pro 最小为 1K；Lite 仅支持 1K |
+| 图片尺寸 | 512, 1K, 2K, 4K, 8K | 仅 Gemini 直连的 Nano Banana 3 支持 8K；Lite 仅支持 1K |
 | 思考级别 | Minimal, High | 仅 Gemini 提供商；影响推理深度和费用 |
 | Google 搜索 | 开 / 关 | 仅 Gemini 提供商；启用网络搜索增强生成 |
 | 人物生成 | 全部允许 / 仅成人 / 禁止 | 仅 Gemini 提供商 |

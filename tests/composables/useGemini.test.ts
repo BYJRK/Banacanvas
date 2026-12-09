@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useGemini } from '../../src/composables/useGemini'
 import { useApiKeyStore } from '../../src/stores/apiKey'
-import { AVAILABLE_MODELS, GEMINI_FLASH_IMAGE_MODEL } from '../../src/config/models'
+import { AVAILABLE_MODELS, GEMINI_FLASH_IMAGE_MODEL, GEMINI_NANO_BANANA_3_MODEL } from '../../src/config/models'
 import type { GenerationConfig } from '../../src/types'
 import { IMAGE_B64, en, inputImage, waitForAbort } from '../helpers'
 
@@ -74,6 +74,27 @@ describe('request building', () => {
     expect(lastCall().config).not.toHaveProperty('imageConfig')
     expect(lastCall().config).not.toHaveProperty('tools')
     expect(lastCall().config).not.toHaveProperty('thinkingConfig')
+  })
+
+  it('requests Nano Banana 3 at 8K with medium thinking and a transparent background', async () => {
+    sdk.generateContentStream.mockResolvedValue(stream(chunkWith(imagePart(IMAGE_B64))))
+
+    await useGemini().generateImage('a sticker', config({
+      model: GEMINI_NANO_BANANA_3_MODEL, aspectRatio: '1:1', imageSize: '8K',
+      thinkingLevel: 'MEDIUM', imageBackground: 'transparent',
+    }))
+
+    expect(lastCall()).toMatchObject({
+      model: GEMINI_NANO_BANANA_3_MODEL,
+      config: {
+        imageConfig: { aspectRatio: '1:1', imageSize: '8K' },
+        thinkingConfig: { thinkingLevel: 'MEDIUM' },
+        httpOptions: {
+          apiVersion: 'v1beta',
+          extraBody: { generationConfig: { imageConfig: { background: 'TRANSPARENT' } } },
+        },
+      },
+    })
   })
 
   describe.each(AVAILABLE_MODELS.filter((model) => model.provider === 'gemini'))('$id legacy person generation', ({ id }) => {

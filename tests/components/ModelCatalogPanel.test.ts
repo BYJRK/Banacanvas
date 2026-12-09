@@ -62,7 +62,7 @@ describe('ModelCatalogPanel', () => {
 
     host.querySelector<HTMLButtonElement>('[data-provider-filter="gemini"]')!.click()
     await nextTick()
-    expect(host.querySelectorAll('[data-model-card]').length).toBe(4)
+    expect(host.querySelectorAll('[data-model-card]').length).toBe(buildModelCatalog('gemini').length)
 
     host.querySelector<HTMLButtonElement>('[data-provider-filter="all"]')!.click()
     await nextTick()

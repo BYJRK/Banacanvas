@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import type { GoogleGenAI } from '@google/genai'
 import { useApiKeyStore } from '../stores/apiKey'
 import type { GenerationConfig, GenerationResult, InputImage, UsageInfo } from '../types'
-import { MODEL_PRICING } from '../config/models'
+import { GEMINI_NANO_BANANA_3_MODEL, MODEL_PRICING } from '../config/models'
 import { useI18n } from './useI18n'
 import { isAbortError } from '../abort'
 
@@ -52,6 +52,14 @@ export function useGemini() {
     // Developer API rejects personGeneration, including values from legacy history.
     if (Object.keys(imageConfig).length > 0) {
       apiConfig.imageConfig = imageConfig
+    }
+
+    if (config.model === GEMINI_NANO_BANANA_3_MODEL && config.imageBackground && config.imageBackground !== 'auto') {
+      // The SDK's Gemini image config currently omits background during serialization.
+      apiConfig.httpOptions = {
+        apiVersion: 'v1beta',
+        extraBody: { generationConfig: { imageConfig: { background: config.imageBackground.toUpperCase() } } },
+      }
     }
 
     // Google Search grounding

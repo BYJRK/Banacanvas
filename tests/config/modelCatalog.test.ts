@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   AVAILABLE_MODELS,
   GEMINI_FLASH_IMAGE_MODEL,
+  GEMINI_NANO_BANANA_3_MODEL,
   GEMINI_PRO_IMAGE_MODEL,
   GPT_IMAGE_2_6_FLARE_MODEL,
   MAI_IMAGE_2_7_MODEL,
@@ -47,6 +48,20 @@ describe('buildModelCatalog', () => {
     expect(orMai27.sizeTiers).toHaveLength(1)
     expect(orMai27.sizeTiers[0]).toMatchObject({ size: 'auto', resolution: '1024×1024' })
     expect(orMai27.capabilities).not.toContain('transparentBg')
+  })
+
+  it('lists Nano Banana 3 across all providers with 8K only on Gemini direct', () => {
+    const all = buildModelCatalog().find((entry) => entry.baseId === GEMINI_NANO_BANANA_3_MODEL)!
+    expect(all.providers).toEqual(['gemini', 'openrouter', 'vercel'])
+    expect(all.sizeTiers.map((tier) => tier.size)).toEqual(['1K', '2K', '4K', '8K'])
+    expect(all.sizeTiers.at(-1)).toEqual({
+      size: '8K', resolution: '8192×8192', unitCost: 0.3402, providerOnly: ['gemini'],
+    })
+    for (const provider of ['openrouter', 'vercel'] as const) {
+      const entry = buildModelCatalog(provider).find((model) => model.baseId === GEMINI_NANO_BANANA_3_MODEL)!
+      expect(entry.sizeTiers.map((tier) => tier.size)).toEqual(['1K', '2K', '4K'])
+      expect(entry.capabilities.includes('transparentBg')).toBe(provider === 'vercel')
+    }
   })
 
   it('computes quality cost ranges, flat pricing flags, and automatic-size models', () => {
@@ -110,7 +125,7 @@ describe('filterAndSortCatalog and stats', () => {
     expect(stats.totalModels).toBe(catalog.length)
     expect(stats.cheapestModelName).toBe('Recraft V4.1 Flash V2')
     expect(stats.minReferenceCost).toBeCloseTo(0.007, 9)
-    expect(stats.newestReleaseDate).toBe('2026-11-17')
+    expect(stats.newestReleaseDate).toBe('2026-12-08')
     expect(getCatalogOverviewStats([])).toBeNull()
 
     expect(formatCatalogUnitPrice(0.01, true)).toBe('$0.01')

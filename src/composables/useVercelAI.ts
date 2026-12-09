@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import type { ModelMessage, generateText } from 'ai'
 import { useApiKeyStore } from '../stores/apiKey'
 import type { GenerationConfig, GenerationResult, InputImage, UsageInfo } from '../types'
-import { MINIMAX_H3_IMAGE_MODEL, RECRAFT_V4_1_FLASH_V2_MODEL, getMinimaxImageSize, estimateImageOutputCost, estimateImageTokenCost, getBaseModelId, getMaiImageSize, getGptImageSize, getMaxInputImages, isMaiImageModel, isGptImageModel, isMuseImageModel, resolveImageQuality, supportsMaiTransparentBackground, MAI_VERCEL_WEB_GROUNDING_COST, MODEL_PRICING } from '../config/models'
+import { GEMINI_NANO_BANANA_3_MODEL, MINIMAX_H3_IMAGE_MODEL, RECRAFT_V4_1_FLASH_V2_MODEL, getMinimaxImageSize, estimateImageOutputCost, estimateImageTokenCost, getBaseModelId, getMaiImageSize, getGptImageSize, getMaxInputImages, isMaiImageModel, isGptImageModel, isMuseImageModel, resolveImageQuality, supportsMaiTransparentBackground, MAI_VERCEL_WEB_GROUNDING_COST, MODEL_PRICING } from '../config/models'
 import { prepareMaiImages } from '../maiImages'
 import { isAbortError } from '../abort'
 import { useI18n } from './useI18n'
@@ -201,20 +201,30 @@ export function useVercelAI() {
         ] : prompt,
       }]
 
-      // Google-specific image config (aspect ratio + resolution)
       const imageConfig: Record<string, string> = {}
       if (config.aspectRatio) imageConfig.aspectRatio = config.aspectRatio
       if (config.imageSize) imageConfig.imageSize = config.imageSize
 
+      // Vercel documents responseFormat for Nano Banana 3; older models use imageConfig.
+      const googleOptions = getBaseModelId(config.model) === GEMINI_NANO_BANANA_3_MODEL
+        ? {
+            responseModalities: ['image'],
+            responseFormat: [{
+              ...imageConfig,
+              type: 'image',
+              mimeType: 'image/png',
+              ...(config.imageBackground === 'transparent' ? { background: 'transparent' } : {}),
+            }],
+          }
+        : {
+            responseModalities: ['TEXT', 'IMAGE'],
+            ...(Object.keys(imageConfig).length > 0 ? { imageConfig } : {}),
+          }
+
       const result = await generateText({
         model: gateway(config.model),
         messages,
-        providerOptions: {
-          google: {
-            responseModalities: ['TEXT', 'IMAGE'],
-            ...(Object.keys(imageConfig).length > 0 ? { imageConfig } : {}),
-          },
-        },
+        providerOptions: { google: googleOptions },
         abortSignal: signal,
       })
 

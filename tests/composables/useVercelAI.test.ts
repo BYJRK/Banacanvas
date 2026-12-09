@@ -6,6 +6,7 @@ import {
   MUSE_IMAGE_VERCEL_MODEL,
   RECRAFT_V4_1_FLASH_V2_MODEL,
   GEMINI_PRO_IMAGE_MODEL,
+  GEMINI_NANO_BANANA_3_MODEL,
   GPT_IMAGE_2_5_FLARE_MODEL,
   GPT_IMAGE_2_5_SUNBURST_MODEL,
   GPT_IMAGE_2_6_FLARE_MODEL,
@@ -86,6 +87,27 @@ describe('Gemini models via generateText', () => {
       { type: 'image', image: `data:image/png;base64,${images[0].base64}` },
       { type: 'text', text: 'make it blue' },
     ])
+  })
+
+  it('requests transparent 4K output using the Nano Banana 3 image response format', async () => {
+    sdk.generateText.mockResolvedValue(textResult())
+    const model = `google/${GEMINI_NANO_BANANA_3_MODEL}`
+
+    await useVercelAI().editImage([inputImage(0)], 'remove the background', config({
+      model, aspectRatio: '16:9', imageSize: '4K', imageBackground: 'transparent',
+    }))
+
+    expect(sdk.generateText).toHaveBeenCalledWith(expect.objectContaining({
+      model: { kind: 'language', id: model },
+      providerOptions: {
+        google: {
+          responseModalities: ['image'],
+          responseFormat: [{
+            type: 'image', mimeType: 'image/png', aspectRatio: '16:9', imageSize: '4K', background: 'transparent',
+          }],
+        },
+      },
+    }))
   })
 
   it('returns the last image file, text and token-based cost', async () => {

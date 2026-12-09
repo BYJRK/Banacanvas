@@ -3,11 +3,13 @@ import {
   AVAILABLE_MODELS,
   GEMINI_FLASH_IMAGE_MODEL,
   GEMINI_FLASH_LITE_IMAGE_MODEL,
+  GEMINI_NANO_BANANA_3_MODEL,
   MODEL_PRICING,
   RECRAFT_V4_1_FLASH_V2_MODEL,
   estimateImageOutputCost,
   getAspectRatios,
   getBaseModelId,
+  getImageBackgrounds,
   getImageQualities,
   getImageSizes,
   getMaxInputImages,
@@ -40,6 +42,7 @@ export type CatalogCapability =
 
 export type CatalogProviderDiffKey =
   | 'catalogDiffGeminiFlash512'
+  | 'catalogDiffNanoBanana3'
   | 'catalogDiffGeminiFeatures'
   | 'catalogDiffGeminiThinking'
   | 'catalogDiffVercelSize'
@@ -191,14 +194,13 @@ function buildCapabilities(
 ): CatalogCapability[] {
   const caps: CatalogCapability[] = []
   const geminiVisible = (providerFilter === 'all' || providerFilter === 'gemini') && providers.includes('gemini')
-  const vercelVisible = (providerFilter === 'all' || providerFilter === 'vercel') && providers.includes('vercel')
-
   if (geminiVisible) {
     caps.push('thinking')
     if (supportsGoogleSearch(baseId)) caps.push('googleSearch')
   }
   if (isMaiImageModel(baseId)) caps.push('webGrounding')
-  if (isGptImageModel(baseId) || (isMaiImage27Model(baseId) && vercelVisible)) {
+  if (providers.some((provider) => (providerFilter === 'all' || providerFilter === provider)
+    && getImageBackgrounds(baseId, provider).includes('transparent'))) {
     caps.push('transparentBg')
   }
   if (supportsImageQuality(baseId)) caps.push('qualityControl')
@@ -213,6 +215,7 @@ function getProviderDiffNote(
 ): CatalogProviderDiffKey | undefined {
   if (providerFilter !== 'all' || providers.length <= 1) return undefined
   if (providers.includes('gemini')) {
+    if (baseId === GEMINI_NANO_BANANA_3_MODEL) return 'catalogDiffNanoBanana3'
     if (baseId === GEMINI_FLASH_IMAGE_MODEL) return 'catalogDiffGeminiFlash512'
     if (baseId === GEMINI_FLASH_LITE_IMAGE_MODEL) return 'catalogDiffGeminiThinking'
     return 'catalogDiffGeminiFeatures'

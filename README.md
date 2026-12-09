@@ -13,7 +13,7 @@ A modern web UI for AI image generation powered by Google Gemini Image (aka. Nan
 - **Text-to-image** — Describe what you want, get an image
 - **Image editing** — Upload up to 16 reference images for guided generation/editing (limit depends on the model)
 - **Streaming generation** — Real-time feedback as the image is being created
-- **Configurable output** — Aspect ratio, image size (512 to 4K), thinking level, Google Search grounding, person generation control
+- **Configurable output** — Aspect ratio, image size (512 to 8K, depending on the model and provider), thinking level, Google Search grounding, person generation control
 - **Token counting & cost estimation** — Live display of input/output/thinking tokens, elapsed time, and estimated USD cost
 - **Batch generation** — Generate up to 9 images simultaneously in parallel with a single prompt
 - **Generation history** — Auto-saved in browser IndexedDB (no entry limit), click to restore any previous generation
@@ -24,7 +24,7 @@ A modern web UI for AI image generation powered by Google Gemini Image (aka. Nan
 
 ## Supported Providers & Models
 
-All providers offer the four Gemini models below. OpenRouter additionally exposes models from Meta, xAI, ByteDance, and Sourceful in the model selector.
+All three providers offer the Gemini models below. OpenRouter additionally exposes models from Meta, xAI, ByteDance, and Sourceful in the model selector.
 
 OpenRouter and Vercel AI Gateway also support **MAI-Image-2.6** (`microsoft/mai-image-2.6`) and **MAI-Image-2.6 Flash** (`microsoft/mai-image-2.6-flash`) from Microsoft. Both generate and edit images with up to 5 references, 7 fixed aspect ratios plus auto, and optional Bing web grounding. Vercel offers 1K / 1.5K pixel-budget presets (up to 1536² total pixels); OpenRouter currently exposes aspect ratio only. Standard pricing is $5 text input / $8 image input / $38 image output per million tokens; Flash is $1.75 / $2.50 / $19. Before generation, budget estimates are approximately $0.04/image for standard and $0.02/image for Flash. Vercel 1.5K doubles these estimates to $0.08/$0.04; totals are multiplied by the batch count. Completed jobs use returned billing or token usage. See [research and API details](./docs/mai-image-2.6.md) (verified October 15, 2026).
 
@@ -32,10 +32,13 @@ OpenRouter and Vercel AI Gateway also support **MAI-Image-2.6** (`microsoft/mai-
 
 | Model | Internal Name | Resolution | Pricing (per 1M tokens) |
 |---|---|---|---|
+| **Nano Banana 3** | `gemini-nano-banana-3` | 1K–8K (Gemini direct); 1K–4K (OpenRouter and Vercel AI Gateway) | $1.50 input · $7.50 text output · $30 image output |
 | **Nano Banana 2.1** | `gemini-nano-banana-2.1` | 1K – 4K | $1.50 input · $7.50 text output · $30 image output |
 | **Nano Banana 2** | `gemini-3.1-flash-image` | 512 – 4K | $0.50 input · $3.00 text output · $60 image output |
 | **Nano Banana Pro** | `gemini-3-pro-image` | 1K – 4K | $2.00 input · $12.00 text output · $120 image output |
 | **Nano Banana 2 Lite** | `gemini-3.1-flash-lite-image` | 1K only | $0.25 input · $1.50 text output · $30 image output |
+
+**Nano Banana 3** supports text-to-image and reference-image editing. Gemini direct and Vercel AI Gateway offer transparent backgrounds. OpenRouter and Vercel use the model ID `google/gemini-nano-banana-3`. See [Gemini](https://ai.google.dev/gemini-api/docs/models/gemini-nano-banana-3), [OpenRouter](https://openrouter.ai/google/gemini-nano-banana-3), and [Vercel](https://vercel.com/changelog/gemini-nano-banana-3-now-available-on-ai-gateway).
 
 Nano Banana 2 Lite generates images in as fast as 4 seconds (per Nano Banana's official announcement), making it the fastest and cheapest option — at the cost of a fixed 1K output and no Google Search grounding.
 
@@ -113,7 +116,7 @@ Bring your own API key. Click the **⚙** icon in the header to enter keys for t
 | Option | Values | Notes |
 |---|---|---|
 | Aspect Ratio | 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, ... | Flash supports additional ratios (1:4, 1:8, 4:1, 8:1); Lite is limited to the 10 standard ratios |
-| Image Size | 512, 1K, 2K, 4K | Pro starts at 1K; Lite supports 1K only |
+| Image Size | 512, 1K, 2K, 4K, 8K | 8K is available for Nano Banana 3 through Gemini direct; Lite supports 1K only |
 | Thinking Level | Minimal, High | Gemini provider only; affects reasoning depth & cost |
 | Google Search | On / Off | Gemini provider only; enables web-grounded generation |
 | Person Generation | Allow All / Adults Only / None | Gemini provider only |

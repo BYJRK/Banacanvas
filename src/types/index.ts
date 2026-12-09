@@ -35,7 +35,7 @@ export interface GenerationConfig {
   provider: Provider
   model: string
   aspectRatio?: string
-  imageSize?: '512' | '1K' | '1.5K' | '2K' | '4K'
+  imageSize?: '512' | '1K' | '1.5K' | '2K' | '4K' | '8K'
   imageQuality?: ImageQuality
   imageBackground?: 'auto' | 'opaque' | 'transparent'
   seed?: number
