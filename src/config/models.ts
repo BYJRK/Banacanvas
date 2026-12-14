@@ -10,6 +10,8 @@ export const GEMINI_FLASH_LITE_IMAGE_MODEL = 'gemini-3.1-flash-lite-image'
 export const GEMINI_PRO_IMAGE_MODEL = 'gemini-3-pro-image'
 export const GROK_IMAGE_MODEL = 'x-ai/grok-imagine-image-quality'
 export const GROK_IMAGE_2_MODEL = 'x-ai/grok-imagine-image-2.0'
+export const SEEDREAM_5_5_MODEL = 'bytedance-seed/seedream-5-5'
+export const SEEDREAM_5_5_VERCEL_MODEL = 'bytedance/seedream-5.5'
 export const SEEDREAM_5_0_PRO_MODEL = 'bytedance-seed/seedream-5-0-pro'
 export const SEEDREAM_5_0_LITE_MODEL = 'bytedance-seed/seedream-5-0-lite'
 export const RIVERFLOW_V2_5_PRO_MODEL = 'sourceful/riverflow-v2.5-pro'
@@ -47,8 +49,12 @@ export function supportsMaiTransparentBackground(modelId: string, provider: Prov
   return provider === 'vercel' && isMaiImage27Model(modelId)
 }
 
+export function isSeedream55Model(modelId: string): boolean {
+  return modelId === SEEDREAM_5_5_MODEL || modelId === SEEDREAM_5_5_VERCEL_MODEL
+}
+
 export function getImageBackgrounds(modelId: string, provider: Provider): readonly NonNullable<GenerationConfig['imageBackground']>[] {
-  if (isGptImageModel(modelId)) return ['auto', 'opaque', 'transparent']
+  if (isGptImageModel(modelId) || isSeedream55Model(modelId)) return ['auto', 'opaque', 'transparent']
   if (supportsMaiTransparentBackground(modelId, provider)) return ['opaque', 'transparent']
   if (getBaseModelId(modelId) === GEMINI_NANO_BANANA_3_MODEL) {
     if (provider === 'gemini') return ['auto', 'opaque', 'transparent']
@@ -138,6 +144,12 @@ export const AVAILABLE_MODELS: ModelOption[] = [
     id: GROK_IMAGE_2_MODEL,
     name: 'Grok Imagine Image 2.0',
     description: 'Generation & editing. 1K–2K, quality control.',
+    provider: 'openrouter',
+  },
+  {
+    id: SEEDREAM_5_5_MODEL,
+    name: 'Seedream 5.5',
+    description: 'Consistent multi-turn editing, native transparent backgrounds, realistic textures. 1K–2K.',
     provider: 'openrouter',
   },
   {
@@ -243,6 +255,12 @@ export const AVAILABLE_MODELS: ModelOption[] = [
   },
   // Vercel AI Gateway
   {
+    id: SEEDREAM_5_5_VERCEL_MODEL,
+    name: 'Seedream 5.5',
+    description: 'Consistent multi-turn editing, native transparent backgrounds, realistic textures. 1K–2K.',
+    provider: 'vercel',
+  },
+  {
     id: 'google/gemini-3.1-flash-image',
     name: 'Nano Banana 2',
     description: 'Gemini Flash via Vercel AI Gateway. Fast image generation.',
@@ -283,6 +301,7 @@ export function getModelsForProvider(provider: Provider): ModelOption[] {
 /** Strip provider prefix or gateway-specific version suffix to get the canonical base model ID for config lookups */
 export function getBaseModelId(modelId: string): string {
   if (modelId === MUSE_IMAGE_VERCEL_MODEL) return MUSE_IMAGE_MODEL
+  if (modelId === SEEDREAM_5_5_VERCEL_MODEL) return SEEDREAM_5_5_MODEL
   return modelId.startsWith('google/') ? modelId.replace('google/', '') : modelId
 }
 
@@ -343,6 +362,23 @@ const GROK_IMAGE_SIZES = [
   { value: '1K', label: '1K' },
   { value: '2K', label: '2K' },
 ] as const
+
+const SEEDREAM_5_5_IMAGE_SIZES = [
+  { value: '1K', label: '1K' },
+  { value: '1.5K', label: '1.5K' },
+  { value: '2K', label: '2K' },
+] as const
+
+/** Pixel dimensions for Seedream 5.5 on Vercel, rounded to 16px within [1280x720, 2880x2880]. */
+export function getSeedream55ImageSize(aspectRatio: string, imageSize: string): `${number}x${number}` | undefined {
+  if (aspectRatio === 'auto' || !(SEEDREAM_ASPECT_RATIOS as readonly string[]).includes(aspectRatio)) return undefined
+  const [w, h] = aspectRatio.split(':').map(Number)
+  const pixels = imageSize === '2K' ? 2048 ** 2 : imageSize === '1.5K' ? 1536 ** 2 : 1024 ** 2
+  const width = Math.sqrt(pixels * w / h)
+  const height = width * h / w
+  const round16 = (value: number) => Math.max(16, Math.round(value / 16) * 16)
+  return `${round16(width)}x${round16(height)}`
+}
 
 const SEEDREAM_IMAGE_SIZES = [
   { value: '1K', label: '1K' },
@@ -489,7 +525,7 @@ export function getAspectRatios(modelId: string) {
   if (isGptImageModel(modelId)) return GPT_IMAGE_ASPECT_RATIOS
   if (isMaiImageModel(modelId)) return MAI_ASPECT_RATIOS
   if (modelId === GROK_IMAGE_2_MODEL) return GROK_2_ASPECT_RATIOS
-  if (modelId === SEEDREAM_5_0_PRO_MODEL || modelId === SEEDREAM_5_0_LITE_MODEL) return SEEDREAM_ASPECT_RATIOS
+  if (isSeedream55Model(modelId) || modelId === SEEDREAM_5_0_PRO_MODEL || modelId === SEEDREAM_5_0_LITE_MODEL) return SEEDREAM_ASPECT_RATIOS
   if (modelId === GROK_IMAGE_MODEL) return GROK_ASPECT_RATIOS
   if (modelId === RIVERFLOW_V2_5_PRO_MODEL || modelId === RIVERFLOW_V2_5_FAST_MODEL) return RIVERFLOW_ASPECT_RATIOS
   const base = getBaseModelId(modelId)
@@ -524,6 +560,7 @@ export function getImageSizes(modelId: string, provider?: Provider) {
     return provider === 'openrouter' ? LITE_IMAGE_SIZES : isMaiImage27Model(modelId) ? MAI_IMAGE_2_7_SIZES : MAI_IMAGE_SIZES
   }
   if (modelId === GROK_IMAGE_MODEL || modelId === GROK_IMAGE_2_MODEL) return GROK_IMAGE_SIZES
+  if (isSeedream55Model(modelId)) return SEEDREAM_5_5_IMAGE_SIZES
   if (modelId === SEEDREAM_5_0_PRO_MODEL) return SEEDREAM_IMAGE_SIZES
   if (modelId === SEEDREAM_5_0_LITE_MODEL) return SEEDREAM_LITE_IMAGE_SIZES
   if (modelId === RIVERFLOW_V2_5_PRO_MODEL) return RIVERFLOW_PRO_IMAGE_SIZES
@@ -637,6 +674,9 @@ export function getResolution(aspectRatio: string, imageSize: string, modelId?: 
   if (modelId && isMaiImageModel(modelId)) {
     return provider === 'openrouter' ? undefined : getMaiImageSize(aspectRatio, imageSize)?.replace('x', '×')
   }
+  if (modelId && isSeedream55Model(modelId)) {
+    return provider === 'vercel' ? getSeedream55ImageSize(aspectRatio, imageSize)?.replace('x', '×') : undefined
+  }
   if (modelId === GROK_IMAGE_MODEL) return GROK_RESOLUTIONS[aspectRatio]?.[imageSize]
   if (modelId === RECRAFT_V4_1_FLASH_V2_MODEL || modelId === GROK_IMAGE_2_MODEL || modelId === SEEDREAM_5_0_PRO_MODEL || modelId === SEEDREAM_5_0_LITE_MODEL) return undefined
   // Riverflow exposes normalized 1K/2K/4K tiers, not a fixed pixel matrix.
@@ -653,6 +693,7 @@ export function getMaxInputImages(modelId: string): number {
   if (isMaiImageModel(modelId)) return 5
   if (isMuseImageModel(modelId)) return 4
   if (modelId === GROK_IMAGE_2_MODEL) return 3
+  if (isSeedream55Model(modelId)) return 10
   if (modelId === SEEDREAM_5_0_PRO_MODEL) return 14
   if (modelId === SEEDREAM_5_0_LITE_MODEL) return 14
   if (modelId === RIVERFLOW_V2_5_PRO_MODEL) return 10
@@ -666,7 +707,7 @@ export function usesOpenRouterImageApi(modelId: string): boolean {
   if (modelId === MINIMAX_H3_IMAGE_MODEL) return true
   if (isQwenImageModel(modelId)) return true
   if (isMaiImageModel(modelId) || isGptImageModel(modelId)) return true
-  return modelId === MUSE_IMAGE_MODEL || modelId === GROK_IMAGE_2_MODEL || modelId === SEEDREAM_5_0_PRO_MODEL || modelId === SEEDREAM_5_0_LITE_MODEL || modelId === RIVERFLOW_V2_5_PRO_MODEL || modelId === RIVERFLOW_V2_5_FAST_MODEL
+  return modelId === MUSE_IMAGE_MODEL || modelId === GROK_IMAGE_2_MODEL || modelId === SEEDREAM_5_5_MODEL || modelId === SEEDREAM_5_0_PRO_MODEL || modelId === SEEDREAM_5_0_LITE_MODEL || modelId === RIVERFLOW_V2_5_PRO_MODEL || modelId === RIVERFLOW_V2_5_FAST_MODEL
 }
 
 export function supportsImageQuality(modelId: string): boolean {
@@ -766,6 +807,12 @@ const FLAT_IMAGE_PRICES: Record<string, Record<string, number>> = {
     '1K': 0.05, // $0.05/image
     '2K': 0.07, // $0.07/image
   },
+  // https://openrouter.ai/bytedance-seed/seedream-5-5 ($0.02 output, $0.035 high-res), verified 2026-12-14.
+  [SEEDREAM_5_5_MODEL]: {
+    '1K': 0.02,
+    '1.5K': 0.02,
+    '2K': 0.035,
+  },
   // https://openrouter.ai/bytedance-seed/seedream-5-0-pro ($0.045 output, $0.09 high-res), verified 2026-11-24.
   [SEEDREAM_5_0_PRO_MODEL]: {
     '1K': 0.045,
@@ -815,6 +862,7 @@ export const MODEL_RELEASE_DATES: Record<string, string> = {
   [QWEN_IMAGE_2_1_TURBO_MODEL]: '2026-10-09',
   [GPT_IMAGE_2_6_FLARE_MODEL]: '2026-11-04',
   [GPT_IMAGE_2_6_SUNBURST_MODEL]: '2026-11-04',
+  [SEEDREAM_5_5_MODEL]: '2026-11-09',
   [MINIMAX_H3_IMAGE_MODEL]: '2026-11-10',
   [RECRAFT_V4_1_FLASH_V2_MODEL]: '2026-11-13',
   [MAI_IMAGE_2_7_MODEL]: '2026-11-17',

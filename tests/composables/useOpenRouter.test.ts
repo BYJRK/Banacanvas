@@ -16,6 +16,7 @@ import {
   QWEN_IMAGE_2_1_TURBO_MODEL,
   RIVERFLOW_V2_5_FAST_MODEL,
   SEEDREAM_5_0_LITE_MODEL,
+  SEEDREAM_5_5_MODEL,
 } from '../../src/config/models'
 import type { GenerationConfig } from '../../src/types'
 import { IMAGE_B64, en, inputImage, jsonResponse, waitForAbort } from '../helpers'
@@ -261,6 +262,34 @@ describe('image API models', () => {
     await useOpenRouter().generateImage('a cat', config({ model: SEEDREAM_5_0_LITE_MODEL, seed: 1.5 }))
 
     expect(lastRequest().body).not.toHaveProperty('seed')
+  })
+
+  it('sends resolution, background, png output for transparent, and references for Seedream 5.5', async () => {
+    fetchMock.mockResolvedValue(imageResponse())
+    const images = [inputImage(0), inputImage(1)]
+
+    const result = await useOpenRouter().editImage(images, 'extract sticker', config({
+      model: SEEDREAM_5_5_MODEL,
+      imageSize: '1.5K',
+      aspectRatio: '16:9',
+      imageBackground: 'transparent',
+    }))
+
+    expect(lastRequest().url).toBe(IMAGES_URL)
+    expect(lastRequest().body).toEqual({
+      model: SEEDREAM_5_5_MODEL,
+      prompt: 'extract sticker',
+      resolution: '1.5K',
+      aspect_ratio: '16:9',
+      n: 1,
+      background: 'transparent',
+      output_format: 'png',
+      input_references: images.map((image) => ({
+        type: 'image_url',
+        image_url: { url: `data:image/png;base64,${image.base64}` },
+      })),
+    })
+    expect(result.usage?.estimatedCost).toBeCloseTo(0.02, 9)
   })
 
   it('passes MAI web grounding through the Azure provider options', async () => {

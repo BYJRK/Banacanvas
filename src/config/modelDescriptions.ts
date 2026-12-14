@@ -20,6 +20,8 @@ export const MODEL_DESCRIPTION_KEYS: Record<string, MessageKey> = {
   'openrouter:google/gemini-3.1-flash-lite-image': 'modelORNanoBanana2LiteDesc',
   'openrouter:x-ai/grok-imagine-image-quality': 'modelGrokImagineDesc',
   'openrouter:x-ai/grok-imagine-image-2.0': 'modelGrokImagine2Desc',
+  'openrouter:bytedance-seed/seedream-5-5': 'modelSeedream55Desc',
+  'vercel:bytedance/seedream-5.5': 'modelSeedream55Desc',
   'openrouter:bytedance-seed/seedream-5-0-pro': 'modelSeedream50ProDesc',
   'openrouter:bytedance-seed/seedream-5-0-lite': 'modelSeedream50LiteDesc',
   'openrouter:sourceful/riverflow-v2.5-pro': 'modelRiverflowV25ProDesc',

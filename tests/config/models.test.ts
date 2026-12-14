@@ -25,6 +25,8 @@ import {
   RIVERFLOW_V2_5_PRO_MODEL,
   SEEDREAM_5_0_LITE_MODEL,
   SEEDREAM_5_0_PRO_MODEL,
+  SEEDREAM_5_5_MODEL,
+  SEEDREAM_5_5_VERCEL_MODEL,
   closestAspectRatio,
   estimateGptImageOutputCost,
   estimateImageOutputCost,
@@ -72,6 +74,30 @@ describe.each([
     expect(supportsSeedParameter(model)).toBe(true)
     expect(usesOpenRouterImageApi(model)).toBe(true)
     expect(getResolution('16:9', '2K', model, 'openrouter')).toBeUndefined()
+  })
+
+  it('exposes Seedream 5.5 on OpenRouter and Vercel with 1K–2K sizes, 10 references, and flat pricing', () => {
+    expect(getModelsForProvider('openrouter').some((m) => m.id === SEEDREAM_5_5_MODEL)).toBe(true)
+    expect(getModelsForProvider('vercel').some((m) => m.id === SEEDREAM_5_5_VERCEL_MODEL)).toBe(true)
+    expect(getBaseModelId(SEEDREAM_5_5_VERCEL_MODEL)).toBe(SEEDREAM_5_5_MODEL)
+    expect(sizeValues(SEEDREAM_5_5_MODEL)).toEqual(['1K', '1.5K', '2K'])
+    expect(sizeValues(SEEDREAM_5_5_VERCEL_MODEL, 'vercel')).toEqual(['1K', '1.5K', '2K'])
+    expect(getAspectRatios(SEEDREAM_5_5_MODEL)).toEqual(getAspectRatios(SEEDREAM_5_0_PRO_MODEL))
+    expect(getAspectRatios(SEEDREAM_5_5_VERCEL_MODEL)).toEqual(getAspectRatios(SEEDREAM_5_0_PRO_MODEL))
+    expect(getMaxInputImages(SEEDREAM_5_5_MODEL)).toBe(10)
+    expect(getMaxInputImages(SEEDREAM_5_5_VERCEL_MODEL)).toBe(10)
+    expect(supportsSeedParameter(SEEDREAM_5_5_MODEL)).toBe(false)
+    expect(usesOpenRouterImageApi(SEEDREAM_5_5_MODEL)).toBe(true)
+    expect(usesOpenRouterImageApi(SEEDREAM_5_5_VERCEL_MODEL)).toBe(false)
+    expect(getResolution('16:9', '2K', SEEDREAM_5_5_MODEL, 'openrouter')).toBeUndefined()
+    expect(getResolution('16:9', '2K', SEEDREAM_5_5_VERCEL_MODEL, 'vercel')).toBe('2736×1536')
+    expect(estimateImageOutputCost(SEEDREAM_5_5_MODEL, '1K')).toBeCloseTo(0.02, 9)
+    expect(estimateImageOutputCost(SEEDREAM_5_5_VERCEL_MODEL, '1.5K')).toBeCloseTo(0.02, 9)
+    expect(estimateImageOutputCost(SEEDREAM_5_5_VERCEL_MODEL, '2K', 2)).toBeCloseTo(0.07, 9)
+    expect(hasFlatImagePricing(SEEDREAM_5_5_MODEL)).toBe(true)
+    expect(hasFlatImagePricing(SEEDREAM_5_5_VERCEL_MODEL)).toBe(true)
+    expect(getModelReleaseDate(SEEDREAM_5_5_MODEL)).toBe('2026-11-09')
+    expect(getModelReleaseDate(SEEDREAM_5_5_VERCEL_MODEL)).toBe('2026-11-09')
   })
 
   it('uses flat pricing at either resolution, including batch counts', () => {

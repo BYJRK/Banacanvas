@@ -13,6 +13,7 @@ import {
   GPT_IMAGE_2_6_SUNBURST_MODEL,
   MAI_IMAGE_2_6_MODEL,
   MAI_IMAGE_2_7_MODEL,
+  SEEDREAM_5_5_VERCEL_MODEL,
 } from '../../src/config/models'
 import type { GenerationConfig } from '../../src/types'
 import { IMAGE_B64, en, inputImage, waitForAbort } from '../helpers'
@@ -388,5 +389,62 @@ describe('Muse Image text-to-image and editing', () => {
 
     await expect(useVercelAI().editImage([img, img, img, img, img], 'blend', config({ model: MUSE_IMAGE_VERCEL_MODEL })))
       .rejects.toThrow(en.referenceImagesLimitReached.replace('{count}', '4'))
+  })
+})
+
+describe('Seedream 5.5 text-to-image and editing', () => {
+  it('sends pixel dimensions, background, and png output for fixed aspect ratios', async () => {
+    sdk.generateImage.mockResolvedValue(imageResult({ usage: {} }))
+    const result = await useVercelAI().generateImage('a sticker', config({
+      model: SEEDREAM_5_5_VERCEL_MODEL,
+      aspectRatio: '16:9',
+      imageSize: '2K',
+      imageBackground: 'transparent',
+    }))
+
+    expect(sdk.generateImage.mock.calls[0][0]).toMatchObject({
+      model: { kind: 'image', id: SEEDREAM_5_5_VERCEL_MODEL },
+      prompt: 'a sticker',
+      size: '2736x1536',
+      n: 1,
+      providerOptions: {
+        bytedance: {
+          watermark: false,
+          outputFormat: 'png',
+          background: 'transparent',
+        },
+      },
+    })
+    expect(result.usage?.estimatedCost).toBeCloseTo(0.035, 9)
+  })
+
+  it('uses providerOptions.bytedance.size when aspectRatio is auto and supports up to 10 references', async () => {
+    sdk.generateImage.mockResolvedValue(imageResult({ usage: {} }))
+    const images = [inputImage(0), inputImage(1)]
+    const result = await useVercelAI().editImage(images, 'blend', config({
+      model: SEEDREAM_5_5_VERCEL_MODEL,
+      aspectRatio: 'auto',
+      imageSize: '1.5K',
+    }))
+
+    const args = sdk.generateImage.mock.calls[0][0]
+    expect(args.size).toBeUndefined()
+    expect(args.prompt).toEqual({
+      text: 'blend',
+      images: images.map((image) => `data:${image.mimeType};base64,${image.base64}`),
+    })
+    expect(args.providerOptions).toEqual({
+      bytedance: {
+        watermark: false,
+        outputFormat: 'png',
+        background: 'auto',
+        size: '1.5K',
+      },
+    })
+    expect(result.usage?.estimatedCost).toBeCloseTo(0.02, 9)
+
+    await expect(useVercelAI().editImage(Array.from({ length: 11 }, (_, i) => inputImage(i)), 'blend', config({
+      model: SEEDREAM_5_5_VERCEL_MODEL,
+    }))).rejects.toThrow(en.referenceImagesLimitReached.replace('{count}', '10'))
   })
 })

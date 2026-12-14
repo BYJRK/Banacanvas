@@ -9,6 +9,7 @@ import {
   MUSE_IMAGE_MODEL,
   RECRAFT_V4_1_FLASH_V2_MODEL,
   SEEDREAM_5_0_PRO_MODEL,
+  SEEDREAM_5_5_MODEL,
   getBaseModelId,
 } from '../../src/config/models'
 import {
@@ -78,6 +79,17 @@ describe('buildModelCatalog', () => {
     expect(seedreamPro.sizeTiers.map((t) => [t.size, t.unitCost])).toEqual([
       ['1K', 0.045],
       ['2K', 0.09],
+    ])
+
+    const seedream55 = all.find((e) => e.baseId === SEEDREAM_5_5_MODEL)!
+    expect(seedream55.authorName).toBe('ByteDance')
+    expect(seedream55.providers).toEqual(['openrouter', 'vercel'])
+    expect(seedream55.capabilities).toContain('transparentBg')
+    expect(seedream55.maxReferenceImages).toBe(10)
+    expect(seedream55.sizeTiers.map((t) => [t.size, t.unitCost])).toEqual([
+      ['1K', 0.02],
+      ['1.5K', 0.02],
+      ['2K', 0.035],
     ])
 
     const gpt26 = all.find((e) => e.baseId === GPT_IMAGE_2_6_FLARE_MODEL)!

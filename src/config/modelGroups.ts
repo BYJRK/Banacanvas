@@ -3,6 +3,7 @@ import type { ModelGroup, ModelOption } from '../types'
 const AUTHOR_NAMES: Record<string, string> = {
   google: 'Google',
   'x-ai': 'xAI',
+  bytedance: 'ByteDance',
   'bytedance-seed': 'ByteDance',
   sourceful: 'Sourceful',
   meta: 'Meta',

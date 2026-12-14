@@ -3,6 +3,7 @@ import { useApiKeyStore } from '../stores/apiKey'
 import type { GenerationConfig, GenerationResult, InputImage, UsageInfo } from '../types'
 import {
   MINIMAX_H3_IMAGE_MODEL,
+  SEEDREAM_5_5_MODEL,
   estimateImageOutputCost,
   estimateImageTokenCost,
   getBaseModelId,
@@ -159,6 +160,11 @@ export function useOpenRouter() {
         body.quality = resolveImageQuality(config.model, config.imageQuality)
       }
       if (isGptImageModel(config.model)) body.background = config.imageBackground ?? 'auto'
+      if (config.model === SEEDREAM_5_5_MODEL) {
+        body.n = 1
+        body.background = config.imageBackground ?? 'auto'
+        if (body.background === 'transparent') body.output_format = 'png'
+      }
       if (supportsSeedParameter(config.model)) {
         body.n = 1
         if (Number.isSafeInteger(config.seed)) body.seed = config.seed

@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import type { ModelMessage, generateText } from 'ai'
 import { useApiKeyStore } from '../stores/apiKey'
 import type { GenerationConfig, GenerationResult, InputImage, UsageInfo } from '../types'
-import { GEMINI_NANO_BANANA_3_MODEL, MINIMAX_H3_IMAGE_MODEL, RECRAFT_V4_1_FLASH_V2_MODEL, getMinimaxImageSize, estimateImageOutputCost, estimateImageTokenCost, getBaseModelId, getMaiImageSize, getGptImageSize, getMaxInputImages, isMaiImageModel, isGptImageModel, isMuseImageModel, resolveImageQuality, supportsMaiTransparentBackground, MAI_VERCEL_WEB_GROUNDING_COST, MODEL_PRICING } from '../config/models'
+import { GEMINI_NANO_BANANA_3_MODEL, MINIMAX_H3_IMAGE_MODEL, RECRAFT_V4_1_FLASH_V2_MODEL, getMinimaxImageSize, getSeedream55ImageSize, estimateImageOutputCost, estimateImageTokenCost, getBaseModelId, getMaiImageSize, getGptImageSize, getMaxInputImages, isMaiImageModel, isGptImageModel, isMuseImageModel, isSeedream55Model, resolveImageQuality, supportsMaiTransparentBackground, MAI_VERCEL_WEB_GROUNDING_COST, MODEL_PRICING } from '../config/models'
 import { prepareMaiImages } from '../maiImages'
 import { isAbortError } from '../abort'
 import { useI18n } from './useI18n'
@@ -96,6 +96,47 @@ export function useVercelAI() {
             thoughtsTokenCount: 0,
             totalTokenCount: result.usage.totalTokens ?? inputTokens + (outputTokens ?? 0),
             estimatedCost: estimateImageOutputCost(config.model, config.imageSize ?? '1K'),
+          },
+        }
+      }
+
+      if (isSeedream55Model(config.model)) {
+        const maxImages = getMaxInputImages(config.model)
+        if (images.length > maxImages) {
+          throw new Error(t('referenceImagesLimitReached').replace('{count}', String(maxImages)))
+        }
+        const imageSize = config.imageSize ?? '1K'
+        const size = getSeedream55ImageSize(config.aspectRatio ?? '1:1', imageSize)
+        const result = await generateSdkImage({
+          model: gateway.imageModel(config.model),
+          prompt: images.length > 0
+            ? { text: prompt, images: images.map((image) => `data:${image.mimeType};base64,${image.base64}`) }
+            : prompt,
+          ...(size ? { size } : {}),
+          n: 1,
+          providerOptions: {
+            bytedance: {
+              watermark: false,
+              outputFormat: 'png',
+              background: config.imageBackground ?? 'auto',
+              ...(!size ? { size: imageSize } : {}),
+            },
+          },
+          abortSignal: signal,
+        })
+        const image = result.images[0]
+        if (!image) throw new Error(t('noImageGenerated'))
+        const inputTokens = result.usage.inputTokens ?? 0
+        const outputTokens = result.usage.outputTokens
+        return {
+          imageBase64: image.base64,
+          imageMimeType: image.mediaType,
+          usage: {
+            promptTokenCount: inputTokens,
+            candidatesTokenCount: outputTokens ?? 0,
+            thoughtsTokenCount: 0,
+            totalTokenCount: result.usage.totalTokens ?? inputTokens + (outputTokens ?? 0),
+            estimatedCost: estimateImageOutputCost(config.model, imageSize),
           },
         }
       }
