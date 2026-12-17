@@ -5,6 +5,7 @@ import type { GenerationConfig, GenerationResult, InputImage, UsageInfo } from '
 import { GEMINI_NANO_BANANA_3_MODEL, MODEL_PRICING } from '../config/models'
 import { useI18n } from './useI18n'
 import { isAbortError } from '../abort'
+import { formatRequestError } from '../networkError'
 
 export function useGemini() {
   const apiKeyStore = useApiKeyStore()
@@ -108,7 +109,7 @@ export function useGemini() {
       if (isAbortError(e, signal)) {
         throw new Error(t('generationCancelled'))
       }
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = formatRequestError(e, t)
       if (managed) error.value = msg
       throw new Error(msg)
     } finally {
@@ -167,7 +168,7 @@ export function useGemini() {
       if (isAbortError(e, signal)) {
         throw new Error(t('generationCancelled'))
       }
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = formatRequestError(e, t)
       if (managed) error.value = msg
       throw new Error(msg)
     } finally {

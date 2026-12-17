@@ -321,6 +321,10 @@ describe('image API models', () => {
     expect(lastRequest().body).toEqual({ model: MUSE_IMAGE_2_MODEL, prompt: 'a cat', aspect_ratio: '16:9' })
     expect(usage?.estimatedCost).toBeCloseTo(0.01, 9)
 
+    fetchMock.mockResolvedValueOnce(imageResponse())
+    await useOpenRouter().generateImage('a cat', config({ model: MUSE_IMAGE_2_MODEL, aspectRatio: 'auto' }))
+    expect(lastRequest().body).toEqual({ model: MUSE_IMAGE_2_MODEL, prompt: 'a cat' })
+
     const tooMany = Array.from({ length: 11 }, (_, i) => inputImage(i))
     await expect(useOpenRouter().editImage(tooMany, 'edit', config({ model: MUSE_IMAGE_2_MODEL })))
       .rejects.toThrow(en.referenceImagesLimitReached.replace('{count}', '10'))

@@ -5,6 +5,7 @@ import type { GenerationConfig, GenerationResult, InputImage, UsageInfo } from '
 import { GEMINI_NANO_BANANA_3_MODEL, MINIMAX_H3_IMAGE_MODEL, RECRAFT_V4_1_FLASH_V2_MODEL, getMinimaxImageSize, getMuseImage2Size, getSeedream55ImageSize, estimateImageOutputCost, estimateImageTokenCost, getBaseModelId, getMaiImageSize, getGptImageSize, getMaxInputImages, isMaiImageModel, isGptImageModel, isMuseImageModel, isMuseImage2Model, isSeedream55Model, resolveImageQuality, supportsMaiTransparentBackground, MAI_VERCEL_WEB_GROUNDING_COST, MODEL_PRICING } from '../config/models'
 import { prepareMaiImages } from '../maiImages'
 import { isAbortError } from '../abort'
+import { formatRequestError } from '../networkError'
 import { useI18n } from './useI18n'
 
 export function useVercelAI() {
@@ -278,7 +279,7 @@ export function useVercelAI() {
       if (isAbortError(e, signal)) {
         throw new Error(t('generationCancelled'))
       }
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = formatRequestError(e, t)
       if (managed) error.value = msg
       throw new Error(msg)
     } finally {

@@ -185,6 +185,8 @@ const messages = {
     // Errors
     apiKeyNotSet: 'API Key not set',
     generationCancelled: 'Generation cancelled',
+    moduleLoadFailed: 'Failed to load required app module. Check your network connection or refresh the page and try again.',
+    networkRequestFailed: 'Network request failed. Check your internet connection or proxy settings and try again.',
     modelUnavailableFallback: 'Model "{model}" is no longer available. Switched to {fallback}.',
     noImageGenerated: 'No image was generated. Try a different prompt.',
     sourcefulRequestTooLarge: 'Riverflow accepts requests up to 4.5 MB. Remove or reduce reference images and try again.',
@@ -497,6 +499,8 @@ const messages = {
     // Errors
     apiKeyNotSet: '未设置 API 密钥',
     generationCancelled: '生成已取消',
+    moduleLoadFailed: '加载应用模块失败。请检查网络连接或刷新页面后重试。',
+    networkRequestFailed: '网络请求失败。请检查网络连接或代理设置后重试。',
     modelUnavailableFallback: '模型「{model}」已不可用，已切换为 {fallback}。',
     noImageGenerated: '未生成图片，请尝试不同的提示词。',
     sourcefulRequestTooLarge: 'Riverflow 的请求上限为 4.5 MB。请移除或缩小参考图片后重试。',

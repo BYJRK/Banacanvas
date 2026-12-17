@@ -11,6 +11,7 @@ import {
   getMaxInputImages,
   isRiverflowModel,
   isMaiImageModel,
+  isMuseImage2Model,
   isGptImageModel,
   resolveImageQuality,
   MODEL_PRICING,
@@ -25,6 +26,7 @@ import {
 import { useI18n } from './useI18n'
 import { prepareMaiImages } from '../maiImages'
 import { isAbortError } from '../abort'
+import { formatRequestError } from '../networkError'
 
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions'
 const OPENROUTER_IMAGES_API_URL = 'https://openrouter.ai/api/v1/images'
@@ -103,7 +105,7 @@ export function useOpenRouter() {
       if (isAbortError(e, signal)) {
         throw new Error(t('generationCancelled'))
       }
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = formatRequestError(e, t)
       if (managed) error.value = msg
       throw new Error(msg)
     } finally {
@@ -143,7 +145,9 @@ export function useOpenRouter() {
       }
       if (supportsImageConfiguration(config.model)) {
         if (supportsImageSizeConfiguration(config.model, 'openrouter')) body.resolution = config.imageSize ?? getImageSizes(config.model)[0].value
-        body.aspect_ratio = config.aspectRatio ?? '1:1'
+        if (!(isMuseImage2Model(config.model) && config.aspectRatio === 'auto')) {
+          body.aspect_ratio = config.aspectRatio ?? '1:1'
+        }
       }
       if (config.model === MINIMAX_H3_IMAGE_MODEL) {
         body.n = 1
@@ -203,7 +207,7 @@ export function useOpenRouter() {
       if (isAbortError(e, signal)) {
         throw new Error(t('generationCancelled'))
       }
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = formatRequestError(e, t)
       if (managed) error.value = msg
       throw new Error(msg)
     } finally {
