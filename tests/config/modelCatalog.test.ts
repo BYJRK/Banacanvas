@@ -7,6 +7,7 @@ import {
   GPT_IMAGE_2_6_FLARE_MODEL,
   MAI_IMAGE_2_7_MODEL,
   MUSE_IMAGE_MODEL,
+  MUSE_IMAGE_2_MODEL,
   RECRAFT_V4_1_FLASH_V2_MODEL,
   SEEDREAM_5_0_PRO_MODEL,
   SEEDREAM_5_5_MODEL,
@@ -75,6 +76,15 @@ describe('buildModelCatalog', () => {
     expect(muse.isExactFlatPrice).toBe(true)
     expect(muse.imagesPerDollar).toBe(100)
 
+    const muse2 = all.find((e) => e.baseId === MUSE_IMAGE_2_MODEL)!
+    expect(muse2.providers).toEqual(['openrouter', 'vercel'])
+    expect(muse2.supportsCustomSize).toBe(false)
+    expect(muse2.aspectRatios).toContain('16:9')
+    expect(muse2.hasAutoAspectRatio).toBe(true)
+    expect(muse2.maxReferenceImages).toBe(10)
+    expect(muse2.referenceCost).toBeCloseTo(0.01, 9)
+    expect(muse2.isExactFlatPrice).toBe(true)
+
     const seedreamPro = all.find((e) => e.baseId === SEEDREAM_5_0_PRO_MODEL)!
     expect(seedreamPro.sizeTiers.map((t) => [t.size, t.unitCost])).toEqual([
       ['1K', 0.045],
@@ -137,7 +147,7 @@ describe('filterAndSortCatalog and stats', () => {
     expect(stats.totalModels).toBe(catalog.length)
     expect(stats.cheapestModelName).toBe('Recraft V4.1 Flash V2')
     expect(stats.minReferenceCost).toBeCloseTo(0.007, 9)
-    expect(stats.newestReleaseDate).toBe('2026-12-08')
+    expect(stats.newestReleaseDate).toBe('2026-12-16')
     expect(getCatalogOverviewStats([])).toBeNull()
 
     expect(formatCatalogUnitPrice(0.01, true)).toBe('$0.01')

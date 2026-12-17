@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   MINIMAX_H3_IMAGE_MODEL,
   MUSE_IMAGE_VERCEL_MODEL,
+  MUSE_IMAGE_2_VERCEL_MODEL,
+  getMuseImage2Size,
   RECRAFT_V4_1_FLASH_V2_MODEL,
   AVAILABLE_MODELS,
   DEFAULT_MODEL,
@@ -20,6 +22,7 @@ import {
   MAI_IMAGE_2_7_MODEL,
   MODEL_RELEASE_DATES,
   MUSE_IMAGE_MODEL,
+  MUSE_IMAGE_2_MODEL,
   QWEN_IMAGE_2_1_PRO_MODEL,
   QWEN_IMAGE_2_1_TURBO_MODEL,
   RIVERFLOW_V2_5_PRO_MODEL,
@@ -526,6 +529,32 @@ describe('Muse Image on Vercel', () => {
     expect(getMaxInputImages(MUSE_IMAGE_VERCEL_MODEL)).toBe(4)
     expect(hasFlatImagePricing(MUSE_IMAGE_VERCEL_MODEL)).toBe(true)
     expect(estimateImageOutputCost(MUSE_IMAGE_VERCEL_MODEL, '1K', 2)).toBeCloseTo(0.02, 9)
+  })
+})
+
+describe('Muse Image 2', () => {
+  it('supports OpenRouter and Vercel with aspect ratios (1:4–4:1), 10 references, $0.01 flat pricing, and no size tiers', () => {
+    expect(getModelsForProvider('openrouter').some((model) => model.id === MUSE_IMAGE_2_MODEL)).toBe(true)
+    expect(getModelsForProvider('vercel').some((model) => model.id === MUSE_IMAGE_2_VERCEL_MODEL)).toBe(true)
+    expect(getBaseModelId(MUSE_IMAGE_2_VERCEL_MODEL)).toBe(MUSE_IMAGE_2_MODEL)
+    expect(usesOpenRouterImageApi(MUSE_IMAGE_2_MODEL)).toBe(true)
+    expect(supportsImageConfiguration(MUSE_IMAGE_2_MODEL, 'openrouter')).toBe(true)
+    expect(supportsImageConfiguration(MUSE_IMAGE_2_VERCEL_MODEL, 'vercel')).toBe(true)
+    expect(supportsImageSizeConfiguration(MUSE_IMAGE_2_MODEL, 'openrouter')).toBe(false)
+    expect(supportsImageSizeConfiguration(MUSE_IMAGE_2_VERCEL_MODEL, 'vercel')).toBe(false)
+    expect(getAspectRatios(MUSE_IMAGE_2_MODEL)).toContain('1:4')
+    expect(getAspectRatios(MUSE_IMAGE_2_MODEL)).toContain('4:1')
+    expect(getAspectRatios(MUSE_IMAGE_2_MODEL)).toContain('auto')
+    expect(getMuseImage2Size('1:1')).toBe('1024x1024')
+    expect(getMuseImage2Size('16:9')).toBe('1360x768')
+    expect(getMuseImage2Size('auto')).toBeUndefined()
+    expect(getMaxInputImages(MUSE_IMAGE_2_MODEL)).toBe(10)
+    expect(getMaxInputImages(MUSE_IMAGE_2_VERCEL_MODEL)).toBe(10)
+    expect(hasFlatImagePricing(MUSE_IMAGE_2_MODEL)).toBe(true)
+    expect(hasFlatImagePricing(MUSE_IMAGE_2_VERCEL_MODEL)).toBe(true)
+    expect(estimateImageOutputCost(MUSE_IMAGE_2_MODEL, '1K', 2)).toBeCloseTo(0.02, 9)
+    expect(estimateImageOutputCost(MUSE_IMAGE_2_VERCEL_MODEL, '1K', 2)).toBeCloseTo(0.02, 9)
+    expect(getModelReleaseDate(MUSE_IMAGE_2_MODEL)).toBe('2026-12-16')
   })
 })
 

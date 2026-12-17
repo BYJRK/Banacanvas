@@ -4,6 +4,7 @@ import { useVercelAI } from '../../src/composables/useVercelAI'
 import {
   MINIMAX_H3_IMAGE_MODEL,
   MUSE_IMAGE_VERCEL_MODEL,
+  MUSE_IMAGE_2_VERCEL_MODEL,
   RECRAFT_V4_1_FLASH_V2_MODEL,
   GEMINI_PRO_IMAGE_MODEL,
   GEMINI_NANO_BANANA_3_MODEL,
@@ -389,6 +390,26 @@ describe('Muse Image text-to-image and editing', () => {
 
     await expect(useVercelAI().editImage([img, img, img, img, img], 'blend', config({ model: MUSE_IMAGE_VERCEL_MODEL })))
       .rejects.toThrow(en.referenceImagesLimitReached.replace('{count}', '4'))
+  })
+
+  it('passes size for Muse Image 2 fixed ratios, omits it for auto, and allows up to 10 references', async () => {
+    sdk.generateImage.mockResolvedValue(imageResult({ usage: {} }))
+    const result = await useVercelAI().generateImage('a cat', config({
+      model: MUSE_IMAGE_2_VERCEL_MODEL, aspectRatio: '16:9', imageSize: '2K',
+    }))
+    expect(sdk.generateImage.mock.calls[0][0]).toMatchObject({
+      model: { kind: 'image', id: MUSE_IMAGE_2_VERCEL_MODEL }, prompt: 'a cat', size: '1360x768', n: 1,
+    })
+    expect(result.usage?.estimatedCost).toBeCloseTo(0.01, 9)
+
+    await useVercelAI().generateImage('a cat', config({
+      model: MUSE_IMAGE_2_VERCEL_MODEL, aspectRatio: 'auto',
+    }))
+    expect(sdk.generateImage.mock.calls[1][0].size).toBeUndefined()
+
+    const tooMany = Array.from({ length: 11 }, (_, i) => inputImage(i))
+    await expect(useVercelAI().editImage(tooMany, 'blend', config({ model: MUSE_IMAGE_2_VERCEL_MODEL })))
+      .rejects.toThrow(en.referenceImagesLimitReached.replace('{count}', '10'))
   })
 })
 

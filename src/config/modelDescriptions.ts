@@ -26,6 +26,8 @@ export const MODEL_DESCRIPTION_KEYS: Record<string, MessageKey> = {
   'openrouter:bytedance-seed/seedream-5-0-lite': 'modelSeedream50LiteDesc',
   'openrouter:sourceful/riverflow-v2.5-pro': 'modelRiverflowV25ProDesc',
   'openrouter:sourceful/riverflow-v2.5-fast': 'modelRiverflowV25FastDesc',
+  'openrouter:meta/muse-image-2': 'modelMuseImage2Desc',
+  'vercel:meta/muse-image-2.0': 'modelMuseImage2Desc',
   'openrouter:meta/muse-image': 'modelMuseImageDesc',
   'vercel:meta/muse-image-1.0': 'modelMuseImageDesc',
   'openrouter:microsoft/mai-image-2.6': 'modelMaiImage26Desc',

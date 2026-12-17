@@ -12,6 +12,7 @@ import {
   GROK_IMAGE_MODEL,
   MAI_IMAGE_2_6_MODEL,
   MUSE_IMAGE_MODEL,
+  MUSE_IMAGE_2_MODEL,
   QWEN_IMAGE_2_1_PRO_MODEL,
   QWEN_IMAGE_2_1_TURBO_MODEL,
   RIVERFLOW_V2_5_FAST_MODEL,
@@ -310,6 +311,19 @@ describe('image API models', () => {
 
     expect(lastRequest().body).toEqual({ model: MUSE_IMAGE_MODEL, prompt: 'a cat' })
     expect(usage?.estimatedCost).toBeCloseTo(0.01, 9)
+  })
+
+  it('sends aspect_ratio without resolution for Muse Image 2 and supports up to 10 references', async () => {
+    fetchMock.mockResolvedValue(imageResponse())
+
+    const { usage } = await useOpenRouter().generateImage('a cat', config({ model: MUSE_IMAGE_2_MODEL, aspectRatio: '16:9', imageSize: '2K' }))
+
+    expect(lastRequest().body).toEqual({ model: MUSE_IMAGE_2_MODEL, prompt: 'a cat', aspect_ratio: '16:9' })
+    expect(usage?.estimatedCost).toBeCloseTo(0.01, 9)
+
+    const tooMany = Array.from({ length: 11 }, (_, i) => inputImage(i))
+    await expect(useOpenRouter().editImage(tooMany, 'edit', config({ model: MUSE_IMAGE_2_MODEL })))
+      .rejects.toThrow(en.referenceImagesLimitReached.replace('{count}', '10'))
   })
 
   it('rejects too many reference images without sending a request', async () => {

@@ -18,6 +18,8 @@ export const RIVERFLOW_V2_5_PRO_MODEL = 'sourceful/riverflow-v2.5-pro'
 export const RIVERFLOW_V2_5_FAST_MODEL = 'sourceful/riverflow-v2.5-fast'
 export const MUSE_IMAGE_MODEL = 'meta/muse-image'
 export const MUSE_IMAGE_VERCEL_MODEL = 'meta/muse-image-1.0'
+export const MUSE_IMAGE_2_MODEL = 'meta/muse-image-2'
+export const MUSE_IMAGE_2_VERCEL_MODEL = 'meta/muse-image-2.0'
 export const QWEN_IMAGE_2_1_PRO_MODEL = 'qwen/qwen-image-2.1-pro'
 export const QWEN_IMAGE_2_1_TURBO_MODEL = 'qwen/qwen-image-2.1-turbo'
 export const MAI_IMAGE_2_6_MODEL = 'microsoft/mai-image-2.6'
@@ -67,8 +69,12 @@ export function isQwenImageModel(modelId: string): boolean {
   return modelId === QWEN_IMAGE_2_1_PRO_MODEL || modelId === QWEN_IMAGE_2_1_TURBO_MODEL
 }
 
+export function isMuseImage2Model(modelId: string): boolean {
+  return modelId === MUSE_IMAGE_2_MODEL || modelId === MUSE_IMAGE_2_VERCEL_MODEL
+}
+
 export function isMuseImageModel(modelId: string): boolean {
-  return modelId === MUSE_IMAGE_MODEL || modelId === MUSE_IMAGE_VERCEL_MODEL
+  return modelId === MUSE_IMAGE_MODEL || modelId === MUSE_IMAGE_VERCEL_MODEL || isMuseImage2Model(modelId)
 }
 
 export const AVAILABLE_MODELS: ModelOption[] = [
@@ -175,6 +181,18 @@ export const AVAILABLE_MODELS: ModelOption[] = [
     name: 'Riverflow V2.5 Fast',
     description: 'Fast generation & editing. 1K–2K.',
     provider: 'openrouter',
+  },
+  {
+    id: MUSE_IMAGE_2_MODEL,
+    name: 'Muse Image 2',
+    description: 'Meta generation & editing. Clean text, up to 10 reference images, 1:4–4:1 ratios; $0.01/image.',
+    provider: 'openrouter',
+  },
+  {
+    id: MUSE_IMAGE_2_VERCEL_MODEL,
+    name: 'Muse Image 2',
+    description: 'Meta generation & editing. Clean text, up to 10 reference images, 1:4–4:1 ratios; $0.01/image.',
+    provider: 'vercel',
   },
   {
     id: MUSE_IMAGE_MODEL,
@@ -301,6 +319,7 @@ export function getModelsForProvider(provider: Provider): ModelOption[] {
 /** Strip provider prefix or gateway-specific version suffix to get the canonical base model ID for config lookups */
 export function getBaseModelId(modelId: string): string {
   if (modelId === MUSE_IMAGE_VERCEL_MODEL) return MUSE_IMAGE_MODEL
+  if (modelId === MUSE_IMAGE_2_VERCEL_MODEL) return MUSE_IMAGE_2_MODEL
   if (modelId === SEEDREAM_5_5_VERCEL_MODEL) return SEEDREAM_5_5_MODEL
   return modelId.startsWith('google/') ? modelId.replace('google/', '') : modelId
 }
@@ -417,6 +436,21 @@ const RECRAFT_ASPECT_RATIOS = [
   '1:1', '2:1', '1:2', '3:2', '2:3', '4:3', '3:4', '5:4', '4:5', '16:9', '9:16', 'auto',
 ] as const
 
+const MUSE_2_ASPECT_RATIOS = [
+  '1:1', '1:4', '4:1', '1:3', '3:1', '1:2', '2:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '9:21', '21:9', 'auto',
+] as const
+
+/** Pixel dimensions for Muse Image 2 on Vercel (Meta uses `size` to set the aspect ratio). */
+export function getMuseImage2Size(aspectRatio: string): `${number}x${number}` | undefined {
+  if (aspectRatio === 'auto' || !(MUSE_2_ASPECT_RATIOS as readonly string[]).includes(aspectRatio)) return undefined
+  const [w, h] = aspectRatio.split(':').map(Number)
+  const pixels = 1024 ** 2
+  const width = Math.sqrt(pixels * w / h)
+  const height = width * h / w
+  const round16 = (value: number) => Math.max(16, Math.round(value / 16) * 16)
+  return `${round16(width)}x${round16(height)}`
+}
+
 /** Area presets rounded to a 32px grid, matching MiniMax's documented 2K/4K examples.
  * https://platform.minimax.io/docs/guides/image-generation#output-size
  */
@@ -514,11 +548,12 @@ export function getMaiImageSize(aspectRatio: string, imageSize: string): `${numb
 
 /** OpenRouter exposes MAI/GPT Image aspect ratio, but no resolution control. */
 export function supportsImageSizeConfiguration(modelId: string, provider: Provider): boolean {
-  if (modelId === RECRAFT_V4_1_FLASH_V2_MODEL) return false
+  if (modelId === RECRAFT_V4_1_FLASH_V2_MODEL || isMuseImage2Model(modelId)) return false
   return supportsImageConfiguration(modelId) && !((isMaiImageModel(modelId) || isGptImageModel(modelId)) && provider === 'openrouter')
 }
 
 export function getAspectRatios(modelId: string) {
+  if (isMuseImage2Model(modelId)) return MUSE_2_ASPECT_RATIOS
   if (modelId === RECRAFT_V4_1_FLASH_V2_MODEL) return RECRAFT_ASPECT_RATIOS
   if (modelId === MINIMAX_H3_IMAGE_MODEL) return MINIMAX_ASPECT_RATIOS
   if (isQwenImageModel(modelId)) return QWEN_ASPECT_RATIOS
@@ -552,7 +587,7 @@ export function closestAspectRatio(width: number, height: number, ratios: readon
 }
 
 export function getImageSizes(modelId: string, provider?: Provider) {
-  if (modelId === RECRAFT_V4_1_FLASH_V2_MODEL) return LITE_IMAGE_SIZES
+  if (modelId === RECRAFT_V4_1_FLASH_V2_MODEL || isMuseImage2Model(modelId)) return LITE_IMAGE_SIZES
   if (modelId === MINIMAX_H3_IMAGE_MODEL) return PRO_IMAGE_SIZES
   if (isQwenImageModel(modelId)) return QWEN_IMAGE_SIZES
   if (isGptImageModel(modelId)) return provider === 'openrouter' ? LITE_IMAGE_SIZES : GPT_IMAGE_SIZES
@@ -578,7 +613,7 @@ export function getImageSizes(modelId: string, provider?: Provider) {
 /** Whether the model accepts explicit output size and aspect-ratio controls. */
 export function supportsImageConfiguration(modelId: string, provider?: Provider): boolean {
   if (modelId === RECRAFT_V4_1_FLASH_V2_MODEL && provider === 'vercel') return false
-  return !isMuseImageModel(modelId)
+  return modelId !== MUSE_IMAGE_MODEL && modelId !== MUSE_IMAGE_VERCEL_MODEL
 }
 
 /** Models that do not support Grounding with Google Search for image generation */
@@ -678,7 +713,7 @@ export function getResolution(aspectRatio: string, imageSize: string, modelId?: 
     return provider === 'vercel' ? getSeedream55ImageSize(aspectRatio, imageSize)?.replace('x', '×') : undefined
   }
   if (modelId === GROK_IMAGE_MODEL) return GROK_RESOLUTIONS[aspectRatio]?.[imageSize]
-  if (modelId === RECRAFT_V4_1_FLASH_V2_MODEL || modelId === GROK_IMAGE_2_MODEL || modelId === SEEDREAM_5_0_PRO_MODEL || modelId === SEEDREAM_5_0_LITE_MODEL) return undefined
+  if (modelId === RECRAFT_V4_1_FLASH_V2_MODEL || (modelId && isMuseImage2Model(modelId)) || modelId === GROK_IMAGE_2_MODEL || modelId === SEEDREAM_5_0_PRO_MODEL || modelId === SEEDREAM_5_0_LITE_MODEL) return undefined
   // Riverflow exposes normalized 1K/2K/4K tiers, not a fixed pixel matrix.
   if (modelId === RIVERFLOW_V2_5_PRO_MODEL || modelId === RIVERFLOW_V2_5_FAST_MODEL) return undefined
   return RESOLUTIONS[aspectRatio]?.[imageSize]
@@ -691,6 +726,7 @@ export function getMaxInputImages(modelId: string): number {
   if (isQwenImageModel(modelId)) return 4
   if (isGptImageModel(modelId)) return 16
   if (isMaiImageModel(modelId)) return 5
+  if (isMuseImage2Model(modelId)) return 10
   if (isMuseImageModel(modelId)) return 4
   if (modelId === GROK_IMAGE_2_MODEL) return 3
   if (isSeedream55Model(modelId)) return 10
@@ -707,7 +743,7 @@ export function usesOpenRouterImageApi(modelId: string): boolean {
   if (modelId === MINIMAX_H3_IMAGE_MODEL) return true
   if (isQwenImageModel(modelId)) return true
   if (isMaiImageModel(modelId) || isGptImageModel(modelId)) return true
-  return modelId === MUSE_IMAGE_MODEL || modelId === GROK_IMAGE_2_MODEL || modelId === SEEDREAM_5_5_MODEL || modelId === SEEDREAM_5_0_PRO_MODEL || modelId === SEEDREAM_5_0_LITE_MODEL || modelId === RIVERFLOW_V2_5_PRO_MODEL || modelId === RIVERFLOW_V2_5_FAST_MODEL
+  return modelId === MUSE_IMAGE_MODEL || modelId === MUSE_IMAGE_2_MODEL || modelId === GROK_IMAGE_2_MODEL || modelId === SEEDREAM_5_5_MODEL || modelId === SEEDREAM_5_0_PRO_MODEL || modelId === SEEDREAM_5_0_LITE_MODEL || modelId === RIVERFLOW_V2_5_PRO_MODEL || modelId === RIVERFLOW_V2_5_FAST_MODEL
 }
 
 export function supportsImageQuality(modelId: string): boolean {
@@ -800,6 +836,9 @@ const FLAT_IMAGE_PRICES: Record<string, Record<string, number>> = {
   // https://openrouter.ai/qwen/qwen-image-2.1-pro (and Turbo), verified 2026-10-22.
   [QWEN_IMAGE_2_1_PRO_MODEL]: { '1K': 0.046, '2K': 0.046 },
   [QWEN_IMAGE_2_1_TURBO_MODEL]: { '1K': 0.0184, '2K': 0.0184 },
+  [MUSE_IMAGE_2_MODEL]: {
+    '1K': 0.01,
+  },
   [MUSE_IMAGE_MODEL]: {
     '1K': 0.01,
   },
@@ -868,6 +907,7 @@ export const MODEL_RELEASE_DATES: Record<string, string> = {
   [MAI_IMAGE_2_7_MODEL]: '2026-11-17',
   [MAI_IMAGE_2_7_FLASH_MODEL]: '2026-11-17',
   [GEMINI_NANO_BANANA_3_MODEL]: '2026-12-08',
+  [MUSE_IMAGE_2_MODEL]: '2026-12-16',
 }
 
 export function getModelReleaseDate(modelId: string): string | undefined {

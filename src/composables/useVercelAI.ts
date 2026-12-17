@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import type { ModelMessage, generateText } from 'ai'
 import { useApiKeyStore } from '../stores/apiKey'
 import type { GenerationConfig, GenerationResult, InputImage, UsageInfo } from '../types'
-import { GEMINI_NANO_BANANA_3_MODEL, MINIMAX_H3_IMAGE_MODEL, RECRAFT_V4_1_FLASH_V2_MODEL, getMinimaxImageSize, getSeedream55ImageSize, estimateImageOutputCost, estimateImageTokenCost, getBaseModelId, getMaiImageSize, getGptImageSize, getMaxInputImages, isMaiImageModel, isGptImageModel, isMuseImageModel, isSeedream55Model, resolveImageQuality, supportsMaiTransparentBackground, MAI_VERCEL_WEB_GROUNDING_COST, MODEL_PRICING } from '../config/models'
+import { GEMINI_NANO_BANANA_3_MODEL, MINIMAX_H3_IMAGE_MODEL, RECRAFT_V4_1_FLASH_V2_MODEL, getMinimaxImageSize, getMuseImage2Size, getSeedream55ImageSize, estimateImageOutputCost, estimateImageTokenCost, getBaseModelId, getMaiImageSize, getGptImageSize, getMaxInputImages, isMaiImageModel, isGptImageModel, isMuseImageModel, isMuseImage2Model, isSeedream55Model, resolveImageQuality, supportsMaiTransparentBackground, MAI_VERCEL_WEB_GROUNDING_COST, MODEL_PRICING } from '../config/models'
 import { prepareMaiImages } from '../maiImages'
 import { isAbortError } from '../abort'
 import { useI18n } from './useI18n'
@@ -46,11 +46,15 @@ export function useVercelAI() {
         if (images.length > maxImages) {
           throw new Error(t('referenceImagesLimitReached').replace('{count}', String(maxImages)))
         }
+        const size = isMuseImage2Model(config.model)
+          ? getMuseImage2Size(config.aspectRatio ?? '1:1')
+          : undefined
         const result = await generateSdkImage({
           model: gateway.imageModel(config.model),
           prompt: images.length > 0
             ? { text: prompt, images: images.map((image) => `data:${image.mimeType};base64,${image.base64}`) }
             : prompt,
+          ...(size ? { size } : {}),
           n: 1,
           abortSignal: signal,
         })

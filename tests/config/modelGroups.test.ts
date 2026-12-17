@@ -7,14 +7,10 @@ describe('groupModelsByAuthor', () => {
   it('includes every OpenRouter model once, merging singleton authors into Other', () => {
     const models = getModelsForProvider('openrouter')
     const groups = groupModelsByAuthor(models)
-    expect(groups.map((group) => group.name)).toEqual(['Google', 'xAI', 'ByteDance', 'Sourceful', 'Qwen', 'Microsoft', 'OpenAI', 'Other'])
+    expect(groups.map((group) => group.name)).toEqual(['Google', 'xAI', 'ByteDance', 'Sourceful', 'Meta', 'Qwen', 'Recraft', 'Microsoft', 'OpenAI'])
     expect(groups.flatMap((group) => group.models).length).toBe(models.length)
     for (const group of groups) {
-      if (group.id === 'other') {
-        expect(group.models.map((m) => m.id)).toEqual(['meta/muse-image', 'recraft/recraft-v4.1-flash-v2'])
-      } else {
-        expect(group.models).toEqual(models.filter((model) => model.id.startsWith(`${group.id}/`)))
-      }
+      expect(group.models).toEqual(models.filter((model) => model.id.startsWith(`${group.id}/`)))
     }
   })
 
